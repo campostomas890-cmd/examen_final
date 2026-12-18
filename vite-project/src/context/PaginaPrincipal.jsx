@@ -6,7 +6,7 @@ function PaginaPrincipal(){
     const{ tema, alternarTema}=useContext(TemaContext);
 
     const estiloVsiual={
-        backgroundColor: tema==='claro'? '#fffff': '#1a1a1a',
+        backgroundColor: tema==='claro'? '#ffffff': '#1a1a1a',
         color: tema ==='claro'? '#222222' : '#ffffff',
         minHeight: '100vh',
         padding: '40px',

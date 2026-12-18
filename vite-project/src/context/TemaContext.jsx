@@ -6,9 +6,9 @@ export const TemaContext =createContext();
 
 //crear el provider para manejar estado y compartirlo 
 export function TemaProvider({children}){
-    const[tema,seTema]=useState('claro');//es para que este blanco el chat
+    const[tema,setTema]=useState('claro');//es para que este blanco el chat
 const alternarTema=()=>{
-    seTema((prev) => (prev === 'claro' ? 'oscuro' : 'claro'));
+    setTema((prev) => (prev === 'claro' ? 'oscuro' : 'claro'));
 };
 return(
     <TemaContext.Provider value={{tema, alternarTema}}>
