@@ -1,76 +1,126 @@
-import{TemaContext} from '../context/TemaContext';
-import {useContext,useState} from 'react';
+import { useContext, useState } from 'react';
+import { TemaContext } from '../context/TemaContext';
 
-//1.Seccion de funciones
-function PaginaPrincipal(){
-    //2.Seccion estado
-const [texto, setTexto] = useState('');
-const [mensajes, setMensajes] = useState([]);
+function PaginaPrincipal() {
+    const { tema, alternarTema } = useContext(TemaContext);
+    const [texto, setTexto] = useState('');
+    const [mensajes, setMensajes] = useState([]);
 
-    function handleSubmit(evento){
+    const esClaro = tema === 'claro';
+
+    function enviarMensaje(evento) {
         evento.preventDefault();
-        const contenido = texto.trim();
 
+        const contenido = texto.trim();
         if (!contenido) return;
 
-        setMensajes((actuales) => [...actuales, contenido]);
+        const nuevoMensaje = {
+            id: crypto.randomUUID(),
+            texto: contenido,
+            autor: 'Tú',
+            hora: new Date().toLocaleTimeString('es-AR', {
+                hour: '2-digit',
+                minute: '2-digit'
+            })
+        };
+
+        setMensajes((actuales) => [...actuales, nuevoMensaje]);
         setTexto('');
     }
 
-    //consumir el contexto directamente desde cuaqluier nivel
-    const{ tema, alternarTema}=useContext(TemaContext);
-
-    const estiloVsiual={
-        backgroundColor: tema==='claro'? '#ffffff': '#1a1a1a',
-        color: tema ==='claro'? '#222222' : '#ffffff',
-        minHeight: '100vh',
-        padding: '40px',
-        textAlign: 'center',
-        transition: 'all 0.3s  ease'
+    const estilos = {
+        pagina: {
+            minHeight: '100vh',
+            padding: '32px 16px',
+            backgroundColor: esClaro ? '#f3f4f6' : '#1a1a1a',
+            color: esClaro ? '#222222' : '#ffffff',
+            fontFamily: 'Arial, sans-serif'
+        },
+        chat: {
+            maxWidth: '600px',
+            margin: '0 auto',
+            border: '1px solid #888',
+            borderRadius: '12px',
+            overflow: 'hidden',
+            backgroundColor: esClaro ? '#ffffff' : '#252525'
+        },
+        encabezado: {
+            padding: '16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            borderBottom: '1px solid #888'
+        },
+        conversacion: {
+            minHeight: '300px',
+            maxHeight: '420px',
+            overflowY: 'auto',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px'
+        },
+        formulario: {
+            display: 'flex',
+            gap: '8px',
+            padding: '12px',
+            borderTop: '1px solid #888'
+        }
     };
 
-    return(
-        
-        
-        <div style={estiloVsiual}>
-            <h1>Practicando Context API en react</h1>
-            <p>El tema global actual es: <strong>{tema.toUpperCase()}</strong></p>
-            
-            <button
-            onClick={alternarTema}
-            style={{
-                padding: '10px 20px',
-                fontSize: '16px',
-                cursor: 'pointer',
-                borderRadius:'5px',
-                border: 'none',
-                backgroundColor: tema === 'claro' ? '#222222': '#ffffff' 
-            }}
-            >
-                cambiar a modo {tema === 'claro'?'oscuro':'claro'}
-            </button>
+    return (
+        <main style={estilos.pagina}>
+            <section style={estilos.chat} aria-label="Chat">
+                <header style={estilos.encabezado}>
+                    <h1>Chat</h1>
+                    <button type="button" onClick={alternarTema}>
+                        Cambiar a modo {esClaro ? 'oscuro' : 'claro'}
+                    </button>
+                </header>
 
-            <form onSubmit={handleSubmit}>
-                <label>
-                    Escribe un mensaje:
+                <div style={estilos.conversacion} aria-live="polite">
+                    {mensajes.length === 0 ? (
+                        <p>Aún no hay mensajes. ¡Escribe el primero!</p>
+                    ) : (
+                        mensajes.map((mensaje) => (
+                            <article
+                                key={mensaje.id}
+                                style={{
+                                    alignSelf: 'flex-end',
+                                    maxWidth: '80%',
+                                    padding: '10px 14px',
+                                    borderRadius: '12px',
+                                    backgroundColor: '#2563eb',
+                                    color: '#ffffff'
+                                }}
+                            >
+                                <strong>{mensaje.autor}</strong>
+                                <p style={{ margin: '6px 0' }}>{mensaje.texto}</p>
+                                <small>{mensaje.hora}</small>
+                            </article>
+                        ))
+                    )}
+                </div>
+
+                <form onSubmit={enviarMensaje} style={estilos.formulario}>
+                    <label htmlFor="mensaje" style={{ display: 'none' }}>
+                        Escribe un mensaje
+                    </label>
                     <input
+                        id="mensaje"
                         type="text"
                         value={texto}
                         onChange={(evento) => setTexto(evento.target.value)}
+                        placeholder="Escribe un mensaje..."
+                        style={{ flex: 1, padding: '10px' }}
                     />
-                </label>
-                <button type="submit">Enviar</button>
-            </form>
-
-            <ul>
-                {mensajes.map((mensaje, indice) => (
-                    <li key={indice}>{mensaje}</li>
-                ))}
-            </ul>
-        </div>
+                    <button type="submit" disabled={!texto.trim()}>
+                        Enviar
+                    </button>
+                </form>
+            </section>
+        </main>
     );
-
 }
 
-   
 export default PaginaPrincipal;
