@@ -1,47 +1,92 @@
-import {useContext,useState,useEffect}from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { TemaContext } from '../context/TemaContext';
 
-
+const RESPUESTAS_DEMO = [
+    '¡Qué bueno! 😊',
+    'Jaja, te entiendo.',
+    '¿Y qué pasó después?',
+    'Me alegra que me lo cuentes.'
+];
 
 function PaginaPrincipal() {
-    const {tema, alternarTema} = useContext(TemaContext);
-    const[texto,setTexto]=useState  ('');
-   const [mensajes, setMensajes] = useState(() => {
-    const guardados = localStorage.getItem('chat-mensajes');
-    return guardados ? JSON.parse(guardados) : [];
-});
-    //agregado de useEffect para guardar los mensajes en el localstorage
-
+    const { tema, alternarTema } = useContext(TemaContext);
+    const [texto, setTexto] = useState('');
+    const [mensajes, setMensajes] = useState(() => {
+        const guardados = localStorage.getItem('chat-mensajes');
+        return guardados ? JSON.parse(guardados) : [];
+    });
+    const [escribiendo, setEscribiendo] = useState(false);
+    const temporizadores = useRef(new Set());
+    const esClaro = tema === 'claro';
 
     useEffect(() => {
         localStorage.setItem('chat-mensajes', JSON.stringify(mensajes));
     }, [mensajes]);
 
-    const esClaro = tema === 'claro';
+    useEffect(() => {
+        const pendientes = temporizadores.current;
 
-    function borrarMensajes(){
-        if (!window.confirm('¿Borrar todo el historial?')) return;
-          setMensajes([]);
-    }
+        return () => {
+            pendientes.forEach((temporizador) => {
+                window.clearTimeout(temporizador);
+            });
+        };
+    }, []);
 
     function enviarMensaje(evento) {
         evento.preventDefault();
-
         const contenido = texto.trim();
+
         if (!contenido) return;
 
-        const nuevoMensaje = {
-            id: crypto.randomUUID(),
-            texto: contenido,
-            autor: 'Tú',
-            hora: new Date().toLocaleTimeString('es-AR', {
-                hour: '2-digit',
-                minute: '2-digit'
-            })
-        };
+        const hora = () => new Date().toLocaleTimeString('es-AR', {
+            hour: '2-digit',
+            minute: '2-digit'
+        });
 
-        setMensajes((actuales) => [...actuales, nuevoMensaje]);
+        setMensajes((actuales) => [
+            ...actuales,
+            {
+                id: crypto.randomUUID(),
+                texto: contenido,
+                autor: 'Tú',
+                hora: hora()
+            }
+        ]);
         setTexto('');
+        setEscribiendo(true);
+
+        let temporizador;
+        temporizador = window.setTimeout(() => {
+            temporizadores.current.delete(temporizador);
+            const respuesta = RESPUESTAS_DEMO[
+                Math.floor(Math.random() * RESPUESTAS_DEMO.length)
+            ];
+
+            setMensajes((actuales) => [
+                ...actuales,
+                {
+                    id: crypto.randomUUID(),
+                    texto: respuesta,
+                    autor: 'Sofi',
+                    hora: hora()
+                }
+            ]);
+            setEscribiendo(temporizadores.current.size > 0);
+        }, 900);
+
+        temporizadores.current.add(temporizador);
+    }
+
+    function borrarMensajes() {
+        if (!window.confirm('¿Borrar todo el historial?')) return;
+
+        temporizadores.current.forEach((temporizador) => {
+            window.clearTimeout(temporizador);
+        });
+        temporizadores.current.clear();
+        setEscribiendo(false);
+        setMensajes([]);
     }
 
     const estilos = {
@@ -65,6 +110,7 @@ function PaginaPrincipal() {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            gap: '12px',
             borderBottom: '1px solid #888'
         },
         conversacion: {
@@ -81,62 +127,86 @@ function PaginaPrincipal() {
             gap: '8px',
             padding: '12px',
             borderTop: '1px solid #888'
+        },
+        nota: {
+            padding: '0 12px 12px',
+            margin: 0,
+            fontSize: '12px',
+            opacity: 0.75
         }
     };
 
     return (
         <main style={estilos.pagina}>
-            <section style={estilos.chat} aria-label="Chat">
+            <section style={estilos.chat} aria-label="Chat de demostración">
                 <header style={estilos.encabezado}>
-                    <h1>Chat</h1>
-                    <button type="button" onClick={alternarTema}>
-                        Cambiar a modo {esClaro ? 'oscuro' : 'claro'}
-                    </button>
+                    <div>
+                        <h1 style={{ margin: 0 }}>Sofi</h1>
+                        <small>Chat de demostración</small>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                        <button type="button" onClick={alternarTema}>
+                            Modo {esClaro ? 'oscuro' : 'claro'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={borrarMensajes}
+                            disabled={mensajes.length === 0}
+                        >
+                            Borrar chat
+                        </button>
+                    </div>
                 </header>
 
                 <div style={estilos.conversacion} aria-live="polite">
                     {mensajes.length === 0 ? (
-                        <p>Aún no hay mensajes. ¡Escribe el primero!</p>
+                        <p>Saluda a Sofi para empezar la conversación.</p>
                     ) : (
-                        mensajes.map((mensaje) => (
-                            <article
-                                key={mensaje.id}
-                                style={{
-                                    alignSelf: 'flex-end',
-                                    maxWidth: '80%',
-                                    padding: '10px 14px',
-                                    borderRadius: '12px',
-                                    backgroundColor: '#2563eb',
-                                    color: '#ffffff'
-                                }}
-                            >
-                                <strong>{mensaje.autor}</strong>
-                                <p style={{ margin: '6px 0' }}>{mensaje.texto}</p>
-                                <small>{mensaje.hora}</small>
-                            </article>
-                        ))
+                        mensajes.map((mensaje) => {
+                            const esPropio = mensaje.autor === 'Tú';
+
+                            return (
+                                <article
+                                    key={mensaje.id}
+                                    style={{
+                                        alignSelf: esPropio ? 'flex-end' : 'flex-start',
+                                        maxWidth: '80%',
+                                        padding: '10px 14px',
+                                        borderRadius: esPropio
+                                            ? '16px 16px 4px 16px'
+                                            : '16px 16px 16px 4px',
+                                        backgroundColor: esPropio
+                                            ? '#2563eb'
+                                            : esClaro ? '#e5e7eb' : '#3a3a3a',
+                                        color: esPropio || !esClaro ? '#ffffff' : '#222222'
+                                    }}
+                                >
+                                    <strong>{mensaje.autor}</strong>
+                                    <p style={{ margin: '6px 0' }}>{mensaje.texto}</p>
+                                    <small>{mensaje.hora}</small>
+                                </article>
+                            );
+                        })
                     )}
+                    {escribiendo && <small>Sofi está escribiendo...</small>}
                 </div>
 
                 <form onSubmit={enviarMensaje} style={estilos.formulario}>
-                    <label htmlFor="mensaje" style={{ display: 'none' }}>
-                        Escribe un mensaje
-                    </label>
                     <input
-                        id="mensaje"
                         type="text"
                         value={texto}
                         onChange={(evento) => setTexto(evento.target.value)}
                         placeholder="Escribe un mensaje..."
-                        style={{ flex: 1, padding: '10px' }}
+                        aria-label="Escribe un mensaje"
+                        style={{ flex: 1, minWidth: 0, padding: '10px' }}
                     />
                     <button type="submit" disabled={!texto.trim()}>
                         Enviar
                     </button>
                 </form>
-                <button type="button" onClick={borrarMensajes}>
-    Borrar historial
-</button>
+                <p style={estilos.nota}>
+                    Las respuestas de Sofi son simuladas y el historial se guarda solo en este navegador.
+                </p>
             </section>
         </main>
     );
