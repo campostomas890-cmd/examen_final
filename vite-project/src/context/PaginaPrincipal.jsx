@@ -1,12 +1,28 @@
-import { useContext, useState } from 'react';
+import {useContext,useState,useEffect}from 'react';
 import { TemaContext } from '../context/TemaContext';
 
+
+
 function PaginaPrincipal() {
-    const { tema, alternarTema } = useContext(TemaContext);
-    const [texto, setTexto] = useState('');
-    const [mensajes, setMensajes] = useState([]);
+    const {tema, alternarTema} = useContext(TemaContext);
+    const[texto,setTexto]=useState  ('');
+   const [mensajes, setMensajes] = useState(() => {
+    const guardados = localStorage.getItem('chat-mensajes');
+    return guardados ? JSON.parse(guardados) : [];
+});
+    //agregado de useEffect para guardar los mensajes en el localstorage
+
+
+    useEffect(() => {
+        localStorage.setItem('chat-mensajes', JSON.stringify(mensajes));
+    }, [mensajes]);
 
     const esClaro = tema === 'claro';
+
+    function borrarMensajes(){
+        if (!window.confirm('¿Borrar todo el historial?')) return;
+          setMensajes([]);
+    }
 
     function enviarMensaje(evento) {
         evento.preventDefault();
@@ -118,6 +134,9 @@ function PaginaPrincipal() {
                         Enviar
                     </button>
                 </form>
+                <button type="button" onClick={borrarMensajes}>
+    Borrar historial
+</button>
             </section>
         </main>
     );
