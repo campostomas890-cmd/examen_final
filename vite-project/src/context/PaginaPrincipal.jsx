@@ -1,16 +1,22 @@
-import {useContext} from 'react'
 import{TemaContext} from '../context/TemaContext';
 import {useContext,useState} from 'react';
 
-//1.Estado
-const [productos, setProductos]=useState([
-   nombre:'',
-   precio:'',
-   stock:'',
-   
-]);
-
+//1.Seccion de funciones
 function PaginaPrincipal(){
+    //2.Seccion estado
+const [texto, setTexto] = useState('');
+const [mensajes, setMensajes] = useState([]);
+
+    function handleSubmit(evento){
+        evento.preventDefault();
+        const contenido = texto.trim();
+
+        if (!contenido) return;
+
+        setMensajes((actuales) => [...actuales, contenido]);
+        setTexto('');
+    }
+
     //consumir el contexto directamente desde cuaqluier nivel
     const{ tema, alternarTema}=useContext(TemaContext);
 
@@ -24,6 +30,8 @@ function PaginaPrincipal(){
     };
 
     return(
+        
+        
         <div style={estiloVsiual}>
             <h1>Practicando Context API en react</h1>
             <p>El tema global actual es: <strong>{tema.toUpperCase()}</strong></p>
@@ -41,7 +49,28 @@ function PaginaPrincipal(){
             >
                 cambiar a modo {tema === 'claro'?'oscuro':'claro'}
             </button>
+
+            <form onSubmit={handleSubmit}>
+                <label>
+                    Escribe un mensaje:
+                    <input
+                        type="text"
+                        value={texto}
+                        onChange={(evento) => setTexto(evento.target.value)}
+                    />
+                </label>
+                <button type="submit">Enviar</button>
+            </form>
+
+            <ul>
+                {mensajes.map((mensaje, indice) => (
+                    <li key={indice}>{mensaje}</li>
+                ))}
+            </ul>
         </div>
     );
-}   
+
+}
+
+   
 export default PaginaPrincipal;
