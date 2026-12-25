@@ -1,16 +1,28 @@
-# React + Vite
+# Chat de demostración
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Proyecto de práctica realizado con React y Vite. Simula una interfaz de chat con una lista de contactos y conversaciones guardadas localmente.
 
-Currently, two official plugins are available:
+## Funcionalidades
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Ver cinco contactos con estado “En línea” o “Desconectado”.
+- Seleccionar un contacto y ver su conversación.
+- Enviar mensajes y ver respuestas simuladas de los contactos conectados.
+- Guardar el historial de cada conversación en el navegador.
+- Cambiar entre tema claro y oscuro.
+- Borrar el historial de una conversación.
 
-## React Compiler
+## Tecnologías
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React
+- JavaScript
+- CSS
+- Vite
+- `localStorage` del navegador
 
-## Expanding the ESLint configuration
+## Cómo ejecutar el proyecto
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Necesitas tener Node.js y npm instalados.
+
+```bash
+npm install
+npm run dev

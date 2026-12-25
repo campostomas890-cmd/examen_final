@@ -1,5 +1,14 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { TemaContext } from '../context/TemaContext';
+import './PaginaPrincipal.css';
+
+const CONTACTOS = [
+    { id: 'sofi', nombre: 'Sofi', estado: 'En línea' },
+    { id: 'mateo', nombre: 'Mateo', estado: 'Desconectado' },
+    { id: 'valentina', nombre: 'Valentina', estado: 'En línea' },
+    { id: 'nico', nombre: 'Nico', estado: 'Desconectado' },
+    { id: 'camila', nombre: 'Camila', estado: 'Desconectado' }
+];
 
 const RESPUESTAS_DEMO = [
     '¡Qué bueno! 😊',
@@ -10,28 +19,43 @@ const RESPUESTAS_DEMO = [
 
 function PaginaPrincipal() {
     const { tema, alternarTema } = useContext(TemaContext);
+    const [contactoActivoId, setContactoActivoId] = useState('sofi');
     const [texto, setTexto] = useState('');
-    const [mensajes, setMensajes] = useState(() => {
-        const guardados = localStorage.getItem('chat-mensajes');
-        return guardados ? JSON.parse(guardados) : [];
+    const [conversaciones, setConversaciones] = useState(() => {
+        const guardadas = localStorage.getItem('chat-conversaciones');
+        if (guardadas) return JSON.parse(guardadas);
+
+        const mensajesAnteriores = localStorage.getItem('chat-mensajes');
+        return mensajesAnteriores ? { sofi: JSON.parse(mensajesAnteriores) } : {};
     });
-    const [escribiendo, setEscribiendo] = useState(false);
-    const temporizadores = useRef(new Set());
+    const [escribiendo, setEscribiendo] = useState({});
+    const temporizadores = useRef(new Map());
+    const contactoActivo = CONTACTOS.find(({ id }) => id === contactoActivoId) ?? CONTACTOS[0];
+    const mensajes = conversaciones[contactoActivoId] ?? [];
     const esClaro = tema === 'claro';
 
     useEffect(() => {
-        localStorage.setItem('chat-mensajes', JSON.stringify(mensajes));
-    }, [mensajes]);
+        localStorage.setItem('chat-conversaciones', JSON.stringify(conversaciones));
+    }, [conversaciones]);
 
     useEffect(() => {
-        const pendientes = temporizadores.current;
+        const pendientesPorContacto = temporizadores.current;
 
         return () => {
-            pendientes.forEach((temporizador) => {
-                window.clearTimeout(temporizador);
+            pendientesPorContacto.forEach((pendientes) => {
+                pendientes.forEach((temporizador) => {
+                    window.clearTimeout(temporizador);
+                });
             });
         };
     }, []);
+
+    function agregarMensaje(contactoId, mensaje) {
+        setConversaciones((actuales) => ({
+            ...actuales,
+            [contactoId]: [...(actuales[contactoId] ?? []), mensaje]
+        }));
+    }
 
     function enviarMensaje(evento) {
         evento.preventDefault();
@@ -44,170 +68,198 @@ function PaginaPrincipal() {
             minute: '2-digit'
         });
 
-        setMensajes((actuales) => [
-            ...actuales,
-            {
-                id: crypto.randomUUID(),
-                texto: contenido,
-                autor: 'Tú',
-                hora: hora()
-            }
-        ]);
+        agregarMensaje(contactoActivoId, {
+            id: crypto.randomUUID(),
+            texto: contenido,
+            autor: 'Tú',
+            hora: hora()
+        });
         setTexto('');
-        setEscribiendo(true);
 
+        if (contactoActivo.estado !== 'En línea') return;
+
+        setEscribiendo((actuales) => ({ ...actuales, [contactoActivoId]: true }));
+
+        const pendientes = temporizadores.current.get(contactoActivoId) ?? new Set();
         let temporizador;
+
         temporizador = window.setTimeout(() => {
-            temporizadores.current.delete(temporizador);
+            pendientes.delete(temporizador);
+            if (pendientes.size === 0) {
+                temporizadores.current.delete(contactoActivoId);
+            }
+
             const respuesta = RESPUESTAS_DEMO[
                 Math.floor(Math.random() * RESPUESTAS_DEMO.length)
             ];
 
-            setMensajes((actuales) => [
+            agregarMensaje(contactoActivoId, {
+                id: crypto.randomUUID(),
+                texto: respuesta,
+                autor: contactoActivo.nombre,
+                hora: hora()
+            });
+            setEscribiendo((actuales) => ({
                 ...actuales,
-                {
-                    id: crypto.randomUUID(),
-                    texto: respuesta,
-                    autor: 'Sofi',
-                    hora: hora()
-                }
-            ]);
-            setEscribiendo(temporizadores.current.size > 0);
+                [contactoActivoId]: pendientes.size > 0
+            }));
         }, 900);
 
-        temporizadores.current.add(temporizador);
+        pendientes.add(temporizador);
+        temporizadores.current.set(contactoActivoId, pendientes);
     }
 
     function borrarMensajes() {
-        if (!window.confirm('¿Borrar todo el historial?')) return;
+        if (!window.confirm(`¿Borrar la conversación con ${contactoActivo.nombre}?`)) return;
 
-        temporizadores.current.forEach((temporizador) => {
-            window.clearTimeout(temporizador);
-        });
-        temporizadores.current.clear();
-        setEscribiendo(false);
-        setMensajes([]);
+        const pendientes = temporizadores.current.get(contactoActivoId);
+        pendientes?.forEach((temporizador) => window.clearTimeout(temporizador));
+        temporizadores.current.delete(contactoActivoId);
+        setEscribiendo((actuales) => ({ ...actuales, [contactoActivoId]: false }));
+        setConversaciones((actuales) => ({ ...actuales, [contactoActivoId]: [] }));
     }
 
-    const estilos = {
-        pagina: {
-            minHeight: '100vh',
-            padding: '32px 16px',
-            backgroundColor: esClaro ? '#f3f4f6' : '#1a1a1a',
-            color: esClaro ? '#222222' : '#ffffff',
-            fontFamily: 'Arial, sans-serif'
-        },
-        chat: {
-            maxWidth: '600px',
-            margin: '0 auto',
-            border: '1px solid #888',
-            borderRadius: '12px',
-            overflow: 'hidden',
-            backgroundColor: esClaro ? '#ffffff' : '#252525'
-        },
-        encabezado: {
-            padding: '16px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '12px',
-            borderBottom: '1px solid #888'
-        },
-        conversacion: {
-            minHeight: '300px',
-            maxHeight: '420px',
-            overflowY: 'auto',
-            padding: '16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px'
-        },
-        formulario: {
-            display: 'flex',
-            gap: '8px',
-            padding: '12px',
-            borderTop: '1px solid #888'
-        },
-        nota: {
-            padding: '0 12px 12px',
-            margin: 0,
-            fontSize: '12px',
-            opacity: 0.75
-        }
-    };
-
     return (
-        <main style={estilos.pagina}>
-            <section style={estilos.chat} aria-label="Chat de demostración">
-                <header style={estilos.encabezado}>
-                    <div>
-                        <h1 style={{ margin: 0 }}>Sofi</h1>
-                        <small>Chat de demostración</small>
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button type="button" onClick={alternarTema}>
-                            Modo {esClaro ? 'oscuro' : 'claro'}
-                        </button>
+        <main className={`chat-page ${esClaro ? 'theme-light' : 'theme-dark'}`}>
+            <div className="chat-layout">
+                <aside className="chat-sidebar" aria-label="Contactos">
+                    <header className="sidebar-heading">
+                        <div>
+                            <p className="eyebrow">MENSAJES</p>
+                            <h2>Conversaciones</h2>
+                        </div>
                         <button
+                            className="icon-button"
+                            type="button"
+                            onClick={alternarTema}
+                            aria-label={`Cambiar a modo ${esClaro ? 'oscuro' : 'claro'}`}
+                            title={`Cambiar a modo ${esClaro ? 'oscuro' : 'claro'}`}
+                        >
+                            {esClaro ? '☾' : '☀'}
+                        </button>
+                    </header>
+
+                    <nav className="contact-list" aria-label="Lista de contactos">
+                        {CONTACTOS.map((contacto) => {
+                            const ultimoMensaje = conversaciones[contacto.id]?.at(-1);
+                            const seleccionado = contacto.id === contactoActivoId;
+
+                            return (
+                                <button
+                                    key={contacto.id}
+                                    className={`contact-item ${seleccionado ? 'selected' : ''}`}
+                                    type="button"
+                                    onClick={() => {
+                                        setContactoActivoId(contacto.id);
+                                        setTexto('');
+                                    }}
+                                    aria-pressed={seleccionado}
+                                >
+                                    <span className="contact-avatar" aria-hidden="true">
+                                        {contacto.nombre[0]}
+                                        <span
+                                            className={`presence-dot ${
+                                                contacto.estado === 'En línea' ? 'online' : ''
+                                            }`}
+                                        />
+                                    </span>
+                                    <span className="contact-details">
+                                        <span className="contact-name">{contacto.nombre}</span>
+                                        <span className="contact-status">{contacto.estado}</span>
+                                        <span className="contact-preview">
+                                            {ultimoMensaje?.texto ?? 'Todavía no hay mensajes'}
+                                        </span>
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </nav>
+
+                    <p className="sidebar-note">Una demo sencilla para conversar.</p>
+                </aside>
+
+                <section className="chat-panel" aria-label={`Chat con ${contactoActivo.nombre}`}>
+                    <header className="chat-header">
+                        <div className="active-contact">
+                            <span className="contact-avatar large" aria-hidden="true">
+                                {contactoActivo.nombre[0]}
+                                <span
+                                    className={`presence-dot ${
+                                        contactoActivo.estado === 'En línea' ? 'online' : ''
+                                    }`}
+                                />
+                            </span>
+                            <div>
+                                <h1>{contactoActivo.nombre}</h1>
+                                <p className="active-status">
+                                    <span
+                                        className={`status-indicator ${
+                                            contactoActivo.estado === 'En línea' ? 'online' : ''
+                                        }`}
+                                    />
+                                    {contactoActivo.estado}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            className="text-button"
                             type="button"
                             onClick={borrarMensajes}
                             disabled={mensajes.length === 0}
                         >
                             Borrar chat
                         </button>
-                    </div>
-                </header>
+                    </header>
 
-                <div style={estilos.conversacion} aria-live="polite">
-                    {mensajes.length === 0 ? (
-                        <p>Saluda a Sofi para empezar la conversación.</p>
-                    ) : (
-                        mensajes.map((mensaje) => {
+                    <div className="message-list" role="log" aria-live="polite">
+                        {mensajes.map((mensaje) => {
                             const esPropio = mensaje.autor === 'Tú';
 
                             return (
                                 <article
                                     key={mensaje.id}
-                                    style={{
-                                        alignSelf: esPropio ? 'flex-end' : 'flex-start',
-                                        maxWidth: '80%',
-                                        padding: '10px 14px',
-                                        borderRadius: esPropio
-                                            ? '16px 16px 4px 16px'
-                                            : '16px 16px 16px 4px',
-                                        backgroundColor: esPropio
-                                            ? '#2563eb'
-                                            : esClaro ? '#e5e7eb' : '#3a3a3a',
-                                        color: esPropio || !esClaro ? '#ffffff' : '#222222'
-                                    }}
+                                    className={`message ${esPropio ? 'message-own' : 'message-other'}`}
                                 >
-                                    <strong>{mensaje.autor}</strong>
-                                    <p style={{ margin: '6px 0' }}>{mensaje.texto}</p>
-                                    <small>{mensaje.hora}</small>
+                                    <p className="message-author">{mensaje.autor}</p>
+                                    <p className="message-text">{mensaje.texto}</p>
+                                    <time className="message-time">{mensaje.hora}</time>
                                 </article>
                             );
-                        })
-                    )}
-                    {escribiendo && <small>Sofi está escribiendo...</small>}
-                </div>
+                        })}
+                        {escribiendo[contactoActivoId] && (
+                            <p className="typing-indicator">
+                                {contactoActivo.nombre} está escribiendo...
+                            </p>
+                        )}
+                        {contactoActivo.estado === 'Desconectado' && mensajes.length > 0 && (
+                            <p className="offline-note">
+                                {contactoActivo.nombre} está desconectado. Tus mensajes quedan guardados en esta demo.
+                            </p>
+                        )}
+                    </div>
 
-                <form onSubmit={enviarMensaje} style={estilos.formulario}>
-                    <input
-                        type="text"
-                        value={texto}
-                        onChange={(evento) => setTexto(evento.target.value)}
-                        placeholder="Escribe un mensaje..."
-                        aria-label="Escribe un mensaje"
-                        style={{ flex: 1, minWidth: 0, padding: '10px' }}
-                    />
-                    <button type="submit" disabled={!texto.trim()}>
-                        Enviar
-                    </button>
-                </form>
-                <p style={estilos.nota}>
-                    Las respuestas de Sofi son simuladas y el historial se guarda solo en este navegador.
-                </p>
-            </section>
+                    <form className="message-composer" onSubmit={enviarMensaje}>
+                        <label className="visually-hidden" htmlFor="mensaje">
+                            Escribe un mensaje
+                        </label>
+                        <input
+                            id="mensaje"
+                            type="text"
+                            value={texto}
+                            onChange={(evento) => setTexto(evento.target.value)}
+                            placeholder={`Escribe a ${contactoActivo.nombre}...`}
+                            autoComplete="off"
+                        />
+                        <button type="submit" disabled={!texto.trim()}>
+                            Enviar
+                        </button>
+                    </form>
+
+                    <p className="demo-note">
+                        Contactos y respuestas simulados; cada historial se guarda en este navegador.
+                    </p>
+                </section>
+            </div>
         </main>
     );
 }
