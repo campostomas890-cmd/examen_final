@@ -1,5 +1,14 @@
 import {useContext} from 'react'
 import{TemaContext} from '../context/TemaContext';
+import {useContext,useState} from 'react';
+
+//1.Estado
+const [productos, setProductos]=useState([
+   nombre:'',
+   precio:'',
+   stock:'',
+   
+]);
 
 function PaginaPrincipal(){
     //consumir el contexto directamente desde cuaqluier nivel
