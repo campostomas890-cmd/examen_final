@@ -11,7 +11,7 @@ const CONTACTOS = [
 ];
 
 const RESPUESTAS_DEMO = [
-    '¡Qué bueno! 😊',
+    '¡Qué bueno! ',
     'Jaja, te entiendo.',
     '¿Y qué pasó después?',
     'Me alegra que me lo cuentes.'
